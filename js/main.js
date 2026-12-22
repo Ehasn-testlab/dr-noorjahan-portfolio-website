@@ -142,17 +142,55 @@
   document.querySelectorAll("main section[id]").forEach((s) => spy.observe(s));
 
   // Reveal on scroll.
-  const reveal = new IntersectionObserver((entries) => entries.forEach((en) => {
-    if (en.isIntersecting) { en.target.classList.add("in"); reveal.unobserve(en.target); }
-  }), { threshold: 0.12 });
+  // Cards that come into view together appear one after another.
+  const reveal = new IntersectionObserver((entries) => {
+    const counts = new Map();
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      const group = en.target.closest("#services, #publications, #highlights, #timeline");
+      if (group) {
+        const n = counts.get(group) || 0;
+        counts.set(group, n + 1);
+        en.target.style.setProperty("--delay", `${n * 0.12}s`);
+      }
+      en.target.classList.add("in");
+      // The staggered cards stay observed so they can replay.
+      if (!group) reveal.unobserve(en.target);
+    });
+  }, { threshold: 0.12 });
   document.querySelectorAll(".reveal").forEach((el) => reveal.observe(el));
   root.classList.add("js");
+
+  // Reset staggered cards once they are well off screen. The margin stops flicker at the edges.
+  const reset = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (en.isIntersecting) return;
+    en.target.style.removeProperty("--delay");
+    en.target.classList.remove("in");
+  }), { rootMargin: "80px 0px" });
+  document.querySelectorAll(":is(#services, #publications, #highlights, #timeline) .reveal").forEach((el) => reset.observe(el));
+
+  // The hero entrance replays when you scroll back to it.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const hero = $("#home");
+    new IntersectionObserver(([en]) => {
+      if (!en.isIntersecting) hero.classList.add("away");
+      else if (en.intersectionRatio >= 0.3) hero.classList.remove("away");
+    }, { threshold: [0, 0.3] }).observe(hero);
+  }
 
   // Arriving from another page with #section: jump once the page has its full height.
   // The short delay lets the browser finish its own restore of the scroll position first.
   addEventListener("load", () => setTimeout(() => {
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ behavior: "instant" });
   }, 150));
+
+  // The big name scrolls more slowly than the portrait.
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const name = $(".watermark");
+    addEventListener("scroll", () => {
+      if (scrollY < innerHeight * 1.5) name.style.setProperty("--depth", `${scrollY * 0.35}px`);
+    }, { passive: true });
+  }
 
   // Timeline line fills up to the middle of the screen as the page scrolls.
   const timeline = $("#timeline");

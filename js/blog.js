@@ -30,9 +30,6 @@
   };
 
   const article = (post, i) => `
-    <nav class="crumbs" aria-label="Breadcrumb">
-      <a href="index.html">Home</a><span aria-hidden="true">›</span><a href="blog.html">Blog</a><span aria-hidden="true">›</span><b aria-current="page">${esc(post.tag)}</b>
-    </nav>
     <div class="article-top">
       <div>
         <span class="tag">${esc(post.tag)}</span>

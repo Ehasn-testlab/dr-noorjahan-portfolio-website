@@ -16,5 +16,33 @@
   addEventListener("keydown", (e) => { if (e.key === "Escape") setMenu(false); });
 
   addEventListener("scroll", () => $("#nav").classList.toggle("scrolled", scrollY > 8), { passive: true });
+  // Reading progress line under the top menu.
+  const bar = document.createElement("span");
+  bar.className = "progress";
+  bar.setAttribute("aria-hidden", "true");
+  $("#nav").append(bar);
+  const progress = () => {
+    const max = root.scrollHeight - innerHeight;
+    bar.style.scale = `${max > 0 ? Math.min(1, scrollY / max) : 0} 1`;
+  };
+  addEventListener("scroll", progress, { passive: true });
+  addEventListener("resize", progress);
+  new ResizeObserver(progress).observe(document.body);
+
+  // Underline that slides to the current menu item (wide screens).
+  const line = document.createElement("span");
+  line.className = "menu-line";
+  line.setAttribute("aria-hidden", "true");
+  menu.append(line);
+  const underline = () => {
+    const a = menu.querySelector("a.active");
+    line.style.width = `${a ? a.offsetWidth : 0}px`;
+    if (a && a.offsetWidth) line.style.translate = `${a.offsetLeft}px 0`;
+  };
+  new MutationObserver(underline).observe(menu, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  new ResizeObserver(underline).observe(menu);
+  document.fonts.ready.then(underline);
+  underline();
+
   $("#year").textContent = new Date().getFullYear();
 })();
